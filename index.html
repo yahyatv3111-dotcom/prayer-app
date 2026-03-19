@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>أوقات الصلاة</title>
+
+<style>
+body {
+  margin:0;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:linear-gradient(180deg,#000,#111);
+  font-family:sans-serif;
+  color:white;
+}
+
+.container {
+  width:90%;
+  max-width:350px;
+  background:rgba(255,255,255,0.05);
+  border-radius:20px;
+  padding:20px;
+  text-align:center;
+  box-shadow:0 0 20px rgba(0,255,200,0.1);
+}
+
+h2 {
+  margin-bottom:15px;
+}
+
+.times {
+  line-height:1.8;
+  font-size:18px;
+}
+
+button {
+  margin-top:15px;
+  padding:10px 20px;
+  border:none;
+  border-radius:20px;
+  background:#00ffcc;
+  color:#000;
+  font-size:16px;
+}
+
+.next {
+  margin-top:20px;
+  font-size:18px;
+}
+
+.countdown {
+  font-size:28px;
+  margin-top:10px;
+  color:#00ffcc;
+  font-weight:bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🕌 أوقات الصلاة<br>المدينة المنورة</h2>
+
+<div class="times" id="times">جاري التحميل...</div>
+
+<button onclick="getTimes()">🔄 تحديث</button>
+
+<div class="next" id="nextPrayer"></div>
+<div class="countdown" id="countdown"></div>
+
+</div>
+
+<script>
+
+let timings = {};
+let nextTime = null;
+let nextName = "";
+
+function getTimes() {
+  fetch("https://api.aladhan.com/v1/timingsByCity?city=Madinah&country=Saudi Arabia")
+  .then(res => res.json())
+  .then(data => {
+    timings = data.data.timings;
+
+    document.getElementById("times").innerHTML = `
+      الفجر: ${timings.Fajr}<br>
+      الظهر: ${timings.Dhuhr}<br>
+      العصر: ${timings.Asr}<br>
+      المغرب: ${timings.Maghrib}<br>
+      العشاء: ${timings.Isha}
+    `;
+
+    calculateNextPrayer();
+  });
+}
+
+function calculateNextPrayer() {
+  let now = new Date();
+
+  let prayers = [
+    {name:"الفجر", time: timings.Fajr},
+    {name:"الظهر", time: timings.Dhuhr},
+    {name:"العصر", time: timings.Asr},
+    {name:"المغرب", time: timings.Maghrib},
+    {name:"العشاء", time: timings.Isha}
+  ];
+
+  nextTime = null;
+
+  for (let p of prayers) {
+    let [h,m] = p.time.split(":");
+    let pt = new Date();
+    pt.setHours(h, m, 0);
+
+    if (pt > now) {
+      nextTime = pt;
+      nextName = p.name;
+      break;
+    }
+  }
+
+  if (!nextTime) {
+    let [h,m] = timings.Fajr.split(":");
+    nextTime = new Date();
+    nextTime.setDate(nextTime.getDate()+1);
+    nextTime.setHours(h, m, 0);
+    nextName = "الفجر";
+  }
+
+  document.getElementById("nextPrayer").innerHTML =
+    "الصلاة القادمة: <b>" + nextName + "</b>";
+}
+
+function format(n){
+  return n.toString().padStart(2,'0');
+}
+
+function updateCountdown() {
+  if (!nextTime) return;
+
+  let now = new Date();
+  let diff = nextTime - now;
+
+  let h = Math.floor(diff / (1000*60*60));
+  let m = Math.floor((diff % (1000*60*60)) / (1000*60));
+  let s = Math.floor((diff % (1000*60)) / 1000);
+
+  document.getElementById("countdown").innerHTML =
+    format(h)+":"+format(m)+":"+format(s);
+}
+
+setInterval(updateCountdown,1000);
+
+getTimes();
+
+</script>
+
+</body>
+</html>
